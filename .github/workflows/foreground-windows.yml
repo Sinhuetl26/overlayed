@@ -1,0 +1,51 @@
+name: Validate foreground games against current main
+on:
+  push:
+    branches: [ci/foreground-games-upstream]
+    paths:
+      - '.github/workflows/foreground-windows.yml'
+      - 'apps/desktop/src-tauri/src/games.rs'
+      - 'apps/desktop/src-tauri/Cargo.toml'
+      - 'apps/desktop/src-tauri/tauri.conf.ci.json'
+      - 'apps/desktop/src/hooks/use-update.ts'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    if: github.repository == 'Sinhuetl26/overlayed' && github.ref == 'refs/heads/ci/foreground-games-upstream'
+    runs-on: windows-2022
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: pnpm/action-setup@v4
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: apps/desktop/src-tauri
+          cache-on-failure: true
+      - run: pnpm --filter desktop... install --frozen-lockfile
+      - name: Check source formatting
+        working-directory: apps/desktop
+        run: pnpm exec prettier --check src/views/settings/games.tsx src/views/settings/index.tsx
+      - name: Check Rust formatting
+        working-directory: apps/desktop/src-tauri
+        run: cargo fmt --check
+      - name: Build separate Windows test executable
+        working-directory: apps/desktop
+        env:
+          VITE_OVERLAYED_FORK: '1'
+        run: pnpm exec tauri build --no-bundle --config src-tauri/tauri.conf.ci.json
+      - name: Check foreground matching
+        working-directory: apps/desktop/src-tauri
+        run: 'cargo test --release games::'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Overlayed-Upstream-Foreground-Test
+          path: apps/desktop/src-tauri/target/release/overlayed.exe
+          if-no-files-found: error
+          retention-days: 7

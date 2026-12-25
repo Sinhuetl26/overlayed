@@ -6,6 +6,8 @@ export const useUpdate = () => {
   const [error, setError] = useState("");
 
   useEffect(() => {
+    if (import.meta.env.VITE_OVERLAYED_FORK === "1") return;
+
     const setupUpdater = async () => {
       try {
         const update = await check();

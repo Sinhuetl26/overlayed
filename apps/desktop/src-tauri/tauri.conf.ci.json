@@ -1,7 +1,7 @@
 {
-  "productName": "Overlayed-CI",
-  "version": "0.0.0",
-  "identifier": "com.overlayed.ci.dev",
+  "productName": "Overlayed Foreground Test",
+  "version": "0.6.2",
+  "identifier": "com.overlayed.foreground.test",
   "bundle": {
     "active": false,
     "targets": "all"
