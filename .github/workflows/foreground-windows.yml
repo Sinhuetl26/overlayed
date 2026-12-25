@@ -17,8 +17,12 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 20
       - uses: pnpm/action-setup@v4
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: apps/desktop/src-tauri
+          cache-on-failure: true
       - run: pnpm --filter desktop... install --frozen-lockfile
       - name: Build separate Windows test executable
         working-directory: apps/desktop
