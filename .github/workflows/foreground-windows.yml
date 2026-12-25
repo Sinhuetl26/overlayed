@@ -1,0 +1,34 @@
+name: Windows foreground HUD
+on:
+  push:
+    branches: [feature/foreground-games]
+    paths: [.github/workflows/foreground-windows.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    if: github.repository == 'Sinhuetl26/overlayed' && github.ref == 'refs/heads/feature/foreground-games'
+    runs-on: windows-2022
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: pnpm/action-setup@v4
+      - run: pnpm --filter desktop... install --frozen-lockfile
+      - name: Build separate Windows test executable
+        working-directory: apps/desktop
+        run: pnpm exec tauri build --no-bundle --config src-tauri/tauri.conf.ci.json
+      - name: Check foreground matching
+        working-directory: apps/desktop/src-tauri
+        run: cargo test --release games::tests
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Overlayed-Games-Windows-x64
+          path: apps/desktop/src-tauri/target/release/overlayed.exe
+          if-no-files-found: error
+          retention-days: 7
