@@ -11,6 +11,7 @@ extern crate objc;
 mod app_handle;
 mod commands;
 mod constants;
+mod games;
 mod tray;
 mod window_custom;
 
@@ -144,6 +145,9 @@ fn main() {
         settings.open_devtools();
       }
 
+      #[cfg(windows)]
+      games::start(&window)?;
+
       // update the system tray
       Tray::update_tray(app.app_handle());
 
@@ -162,11 +166,27 @@ fn main() {
       open_devtools,
       close_settings,
       open_settings,
+      games::game_filter,
+      games::save_game_filter,
+      games::running_games,
       zoom_window
     ]);
 
+  let mut context = tauri::generate_context!();
+  #[cfg(windows)]
+  if let Some(main) = context
+    .config_mut()
+    .app
+    .windows
+    .iter_mut()
+    .find(|w| w.label == MAIN_WINDOW_NAME)
+  {
+    // Avoid a visible frame or activation before the saved filter is loaded.
+    main.visible = false;
+    main.focus = false;
+  }
   app
-    .build(tauri::generate_context!())
+    .build(context)
     .expect("An error occured while running the app!")
     .run(|app, event| {
       if let tauri::RunEvent::WindowEvent {

@@ -52,3 +52,8 @@ tauri-plugin-updater = "2.0.0-rc.3"
 # this feature is used for production builds or when `devPath` points to the filesystem
 # DO NOT REMOVE!!
 custom-protocol = ["tauri/custom-protocol"]
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.52", features = [
+  "Win32_Foundation", "Win32_System_Threading", "Win32_UI_WindowsAndMessaging"
+] }

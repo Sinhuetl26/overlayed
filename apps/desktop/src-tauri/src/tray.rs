@@ -55,6 +55,14 @@ impl Tray {
         toggle_pin(window, app.state::<Pinned>(), app.state::<TrayMenu>())
       }
       TRAY_SHOW_APP => {
+        // Keep the HUD gated. Settings remains accessible even with an empty list.
+        #[cfg(windows)]
+        if crate::games::enabled(app) {
+          let settings = app.get_webview_window(SETTINGS_WINDOW_NAME).unwrap();
+          settings.show();
+          settings.set_focus();
+          return;
+        }
         let window = app.get_webview_window(MAIN_WINDOW_NAME).unwrap();
         window.show().unwrap();
 
@@ -77,6 +85,10 @@ impl Tray {
       TRAY_OPEN_DEVTOOLS_MAIN => {
         let window = app.get_webview_window(MAIN_WINDOW_NAME).unwrap();
         window.open_devtools();
+        #[cfg(windows)]
+        if crate::games::enabled(app) {
+          return;
+        }
         window.show().unwrap();
       }
       TRAY_OPEN_DEVTOOLS_SETTINGS => {

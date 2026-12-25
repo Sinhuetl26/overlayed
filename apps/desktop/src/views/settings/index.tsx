@@ -1,5 +1,6 @@
 import { Updater } from "@/components/updater";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Games } from "./games";
 import { Account } from "./account";
 import { JoinHistory } from "./join-history";
 import { useState } from "react";
@@ -16,7 +17,7 @@ function Link({ icon: Icon, url }: { icon: IconType; url: string }) {
 }
 
 export const SettingsView = ({ update }: { update: Update | null }) => {
-  const { canary } = usePlatformInfo();
+  const { canary, os } = usePlatformInfo();
   const [currentTab, setCurrentTab] = useState("account");
   return (
     <div className="bg-zinc-900 w-[calc(100vw)] h-full">
@@ -26,9 +27,10 @@ export const SettingsView = ({ update }: { update: Update | null }) => {
           setCurrentTab(value);
         }}
       >
-        <TabsList className="grid w-full grid-cols-2">
+        <TabsList className={os === "windows" ? "grid w-full grid-cols-3" : "grid w-full grid-cols-2"}>
           <TabsTrigger value="account">General</TabsTrigger>
           <TabsTrigger value="join-history">Join History</TabsTrigger>
+          {os === "windows" && <TabsTrigger value="games">Games</TabsTrigger>}
         </TabsList>
         {canary && (
           <div className="h-[32px] bg-yellow-400 font-semibold text-black flex items-center justify-center">
@@ -42,6 +44,11 @@ export const SettingsView = ({ update }: { update: Update | null }) => {
           <TabsContent tabIndex={-1} value="account">
             <Account />
           </TabsContent>
+          {os === "windows" && (
+            <TabsContent tabIndex={-1} value="games">
+              <Games />
+            </TabsContent>
+          )}
           <TabsContent tabIndex={-1} forceMount value="join-history">
             <div style={{ display: currentTab === "join-history" ? "block" : "none" }}>
               <JoinHistory />

@@ -2694,6 +2694,7 @@ dependencies = [
  "tauri-plugin-websocket",
  "tauri-plugin-window-state",
  "tokio",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]
