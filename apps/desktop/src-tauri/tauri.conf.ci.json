@@ -1,6 +1,6 @@
 {
   "productName": "Overlayed-CI",
-  "version": "0.0.0",
+  "version": "0.6.2",
   "identifier": "com.overlayed.ci.dev",
   "bundle": {
     "active": false,

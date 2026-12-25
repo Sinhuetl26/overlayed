@@ -6,6 +6,8 @@ export const useUpdate = () => {
   const [error, setError] = useState("");
 
   useEffect(() => {
+    // A fork build must never offer to replace itself with upstream Overlayed.
+    if (import.meta.env.VITE_OVERLAYED_FORK === "1") return;
     const setupUpdater = async () => {
       try {
         const update = await check();

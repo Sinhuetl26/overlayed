@@ -105,26 +105,49 @@ pub fn start(window: &tauri::WebviewWindow) -> anyhow::Result<()> {
 #[cfg(windows)]
 mod native {
   use windows_sys::Win32::{
-    Foundation::{CloseHandle, BOOL, HWND, LPARAM},
+    Foundation::{CloseHandle, BOOL, HWND, INVALID_HANDLE_VALUE, LPARAM},
+    System::Diagnostics::ToolHelp::{
+      CreateToolhelp32Snapshot, Process32FirstW, Process32NextW, PROCESSENTRY32W,
+      TH32CS_SNAPPROCESS,
+    },
     System::Threading::{
       OpenProcess, QueryFullProcessImageNameW, PROCESS_QUERY_LIMITED_INFORMATION,
     },
     UI::WindowsAndMessaging::*,
   };
 
-  fn executable(hwnd: HWND) -> Option<String> {
-    if hwnd == 0 {
-      return None;
-    }
-    let mut pid = 0;
-    let mut path = [0u16; 32768];
-    let mut len = path.len() as u32;
-    // Only query the image path. Protected or disappearing windows are not matches.
+  // Read only public process-list metadata. This works even when a game
+  // does not allow its executable path to be queried. No module or memory access.
+  fn snapshot_name(pid: u32) -> Option<String> {
     unsafe {
-      GetWindowThreadProcessId(hwnd, &mut pid);
-      if pid == 0 || pid == std::process::id() {
+      let snapshot = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
+      if snapshot == INVALID_HANDLE_VALUE {
         return None;
       }
+      let mut entry: PROCESSENTRY32W = std::mem::zeroed();
+      entry.dwSize = std::mem::size_of::<PROCESSENTRY32W>() as u32;
+      let mut available = Process32FirstW(snapshot, &mut entry);
+      let mut result = None;
+      while available != 0 {
+        if entry.th32ProcessID == pid {
+          let len = entry.szExeFile.iter().position(|&ch| ch == 0)
+            .unwrap_or(entry.szExeFile.len());
+          if len != 0 {
+            result = String::from_utf16(&entry.szExeFile[..len]).ok();
+          }
+          break;
+        }
+        available = Process32NextW(snapshot, &mut entry);
+      }
+      CloseHandle(snapshot);
+      result
+    }
+  }
+
+  fn image_name(pid: u32) -> Option<String> {
+    let mut path = [0u16; 32768];
+    let mut len = path.len() as u32;
+    unsafe {
       let handle = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, pid);
       if handle == 0 {
         return None;
@@ -137,6 +160,34 @@ mod native {
     }
     let full = String::from_utf16(&path[..len as usize]).ok()?;
     Some(full.rsplit('\\').next()?.to_owned())
+  }
+
+  fn executable(hwnd: HWND) -> Option<String> {
+    if hwnd == 0 {
+      return None;
+    }
+    let mut pid = 0;
+    unsafe { GetWindowThreadProcessId(hwnd, &mut pid); }
+    if pid == 0 || pid == std::process::id() {
+      return None;
+    }
+    let name = image_name(pid).or_else(|| snapshot_name(pid))?;
+    let mut confirmed_pid = 0;
+    unsafe { GetWindowThreadProcessId(hwnd, &mut confirmed_pid); }
+    (pid == confirmed_pid).then_some(name)
+  }
+
+  #[cfg(test)]
+  mod tests {
+    use super::*;
+
+    #[test]
+    fn public_process_list_returns_current_executable() {
+      let expected = std::env::current_exe().unwrap();
+      let expected = expected.file_name().unwrap().to_string_lossy();
+      let actual = snapshot_name(std::process::id()).unwrap();
+      assert!(actual.eq_ignore_ascii_case(&expected), "{actual} != {expected}");
+    }
   }
 
   pub fn foreground() -> Option<String> {
